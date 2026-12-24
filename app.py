@@ -7,7 +7,7 @@ from datetime import datetime
 # ===============================
 # 1. Налаштування сторінки
 # ===============================
-st.set_page_config(page_title="КАРТА РАДІАЦІЙНОЇ ОБСТАНОВКИ", page_icon="☢️", layout="wide")
+st.set_page_config(page_title="КАРТА ФАКТИЧНОЇ РАДІАЦІЙНОЇ ОБСТАНОВКИ", page_icon="☢️", layout="wide")
 
 st.markdown("""
 <style>
@@ -77,7 +77,7 @@ def create_map(df_data, start_lat, start_lon, zoom_val):
 # ===============================
 # 5. Інтерфейс ПУЛЬТУ УПРАВЛІННЯ
 # ===============================
-st.header("☢️ КАРТА РАДІАЦІЙНОЇ ОБСТАНОВКИ")
+st.header("☢️ КАРТА ФАКТИЧНОЇ РАДІАЦІЙНОЇ ОБСТАНОВКИ")
 col_map, col_gui = st.columns([3, 1])
 
 with col_gui:
