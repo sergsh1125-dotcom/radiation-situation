@@ -223,17 +223,16 @@ with col_map:
             use_container_width=True
         )
 
-        if c2.button("Завантажити карту в HTML", use_container_width=True):
-            st.download_button(
-                "Завантажити HTML карту",
-                m._repr_html_(),
-                f"radiation_map_{datetime.now().strftime('%Y%m%d')}.html",
-                "text/html"
+        if c2.button("Зберегти карту у форматі PDF", use_container_width=True):
+            st.components.v1.html(
+                "<script>window.parent.print();</script>",
+                height=0,
+                width=0,
             )
-        if c2.button("Завантажити таблицю", use_container_width=True):
-            st.download_button(
-                "Завантажити CSV таблицю",
-                st.session_state.data.to_csv(index=False),
-                f"radiation_data_{datetime.now().strftime('%Y%m%d')}.csv",
-                "text/csv"
-            )
+        c2.download_button(
+            "Завантажити таблицю",
+            data=st.session_state.data.to_csv(index=False).encode("utf-8-sig"),
+            file_name=f"radiation_data_{datetime.now().strftime('%Y%m%d')}.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
