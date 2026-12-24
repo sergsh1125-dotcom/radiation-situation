@@ -21,8 +21,24 @@ st.markdown("""
 # ===============================
 if "data" not in st.session_state:
     st.session_state.data = pd.DataFrame(columns=["lat", "lon", "value", "unit", "time"])
+
 if "clicked_coords" not in st.session_state:
     st.session_state.clicked_coords = None
+
+if "map_center" not in st.session_state:
+    st.session_state.map_center = [49.0, 31.0]
+
+if "map_zoom" not in st.session_state:
+    st.session_state.map_zoom = 6
+
+if "manual_lat" not in st.session_state:
+    st.session_state.manual_lat = 50.450100
+
+if "manual_lon" not in st.session_state:
+    st.session_state.manual_lon = 30.523400
+
+if "coord_version" not in st.session_state:
+    st.session_state.coord_version = 0
 
 # ===============================
 # 3. Підпис маркеру
@@ -85,11 +101,14 @@ with col_gui:
 
     # Координати кліку та кнопки
     if st.session_state.clicked_coords:
-        c_lat, c_lon = st.session_state.clicked_coords['lat'], st.session_state.clicked_coords['lng']
+        c_lat = float(st.session_state.clicked_coords['lat'])
+        c_lon = float(st.session_state.clicked_coords['lng'])
         st.write(f"Вибрано: {c_lat:.6f}, {c_lon:.6f}")
         row1, row2 = st.columns(2)
         if row1.button("Вставити координати у форму", use_container_width=True):
-            st.session_state.manual_lat, st.session_state.manual_lon = c_lat, c_lon
+            st.session_state.manual_lat = round(c_lat, 6)
+            st.session_state.manual_lon = round(c_lon, 6)
+            st.session_state.coord_version += 1
             st.rerun()
         if row2.button("Виключити маркер на карті", use_container_width=True):
             st.session_state.clicked_coords = None
@@ -97,15 +116,33 @@ with col_gui:
 
     st.divider()
     st.markdown("### НАНЕСЕННЯ ТОЧКИ ВИМІРЮВАННЯ ВРУЧНУ")
-    l1 = st.number_input("Широта", format="%.6f", value=st.session_state.get('manual_lat', 50.4501))
-    l2 = st.number_input("Довгота", format="%.6f", value=st.session_state.get('manual_lon', 30.5234))
+    _v = st.session_state.coord_version
+    l1 = st.number_input(
+        "Широта",
+        format="%.6f",
+        value=float(st.session_state.manual_lat),
+        key=f"lat_input_{_v}",
+    )
+    l2 = st.number_input(
+        "Довгота",
+        format="%.6f",
+        value=float(st.session_state.manual_lon),
+        key=f"lon_input_{_v}",
+    )
     val = st.number_input("Значення", step=0.01, format="%.2f")
     uni = st.selectbox("Одиниця", ["мкЗв/год", "мЗв/год"])
     tim = st.date_input("Дата", value=datetime.now()).strftime("%d.%m.%Y")
 
     if st.button("Нанести на карту"):
-        new_row = pd.DataFrame([{"lat": l1, "lon": l2, "value": val, "unit": uni, "time": tim}])
+        new_lat = float(l1)
+        new_lon = float(l2)
+        new_row = pd.DataFrame([{"lat": new_lat, "lon": new_lon, "value": val, "unit": uni, "time": tim}])
         st.session_state.data = pd.concat([st.session_state.data, new_row], ignore_index=True)
+        st.session_state.manual_lat = round(new_lat, 6)
+        st.session_state.manual_lon = round(new_lon, 6)
+        # Центруємо на виставленому знаку та зберігаємо поточний масштаб
+        st.session_state.map_center = [new_lat, new_lon]
+        st.session_state.map_zoom = max(int(st.session_state.map_zoom), 12)
         st.rerun()
 
     st.divider()
@@ -117,6 +154,10 @@ with col_gui:
             if 'time' in df_new.columns:
                 df_new['time'] = pd.to_datetime(df_new['time'], dayfirst=True, errors='coerce').dt.strftime('%d.%m.%Y')
             st.session_state.data = pd.concat([st.session_state.data, df_new], ignore_index=True)
+            if not df_new.empty and {'lat', 'lon'}.issubset(df_new.columns):
+                last_row = df_new.dropna(subset=['lat', 'lon']).iloc[-1]
+                st.session_state.map_center = [float(last_row['lat']), float(last_row['lon'])]
+                st.session_state.map_zoom = max(int(st.session_state.map_zoom), 11)
             st.rerun()
         except Exception as e:
             st.error(f"Помилка файлу: {e}")
@@ -125,39 +166,59 @@ with col_gui:
 # 6. Візуалізація карти
 # ===============================
 with col_map:
-    if st.session_state.data.empty:
-        s_lat, s_lon, s_zoom = 49.0, 31.0, 6
-    else:
-        df_c = st.session_state.data.copy()
-        df_c = df_c.dropna(subset=['lat','lon'])
-        s_lat, s_lon = df_c.lat.mean(), df_c.lon.mean()
-        s_zoom = 9
+    s_lat, s_lon = st.session_state.map_center
+    s_zoom = int(st.session_state.map_zoom)
 
     m = create_map(st.session_state.data, s_lat, s_lon, s_zoom)
-    
-    # --- ВАЖЛИВО: Передаємо last_clicked для роботи на ПК ---
+
     map_output = st_folium(
-        m, width="100%", height=750, key="rad_map_pc",
-        returned_objects=["last_clicked"]
+        m,
+        width="100%",
+        height=750,
+        key="rad_map_pc",
+        returned_objects=["last_clicked", "center", "zoom"],
     )
 
-    clicked = map_output.get("last_clicked")
-    if clicked and st.session_state.clicked_coords != clicked:
-        st.session_state.clicked_coords = clicked
-        st.rerun()
+    if isinstance(map_output, dict):
+        out_center = map_output.get("center")
+        out_zoom = map_output.get("zoom")
+        state_changed = False
+
+        if isinstance(out_center, dict) and "lat" in out_center and "lng" in out_center:
+            new_center = [round(float(out_center["lat"]), 6), round(float(out_center["lng"]), 6)]
+            old_center = [round(float(st.session_state.map_center[0]), 6), round(float(st.session_state.map_center[1]), 6)]
+            if new_center != old_center:
+                st.session_state.map_center = [float(out_center["lat"]), float(out_center["lng"])]
+                state_changed = True
+
+        if isinstance(out_zoom, (int, float)) and 1 <= int(out_zoom) <= 19:
+            new_zoom = int(out_zoom)
+            if new_zoom != int(st.session_state.map_zoom):
+                st.session_state.map_zoom = new_zoom
+                state_changed = True
+
+        clicked = map_output.get("last_clicked")
+        if clicked and st.session_state.clicked_coords != clicked:
+            st.session_state.clicked_coords = clicked
+            state_changed = True
+
+        if state_changed:
+            st.rerun()
 
     # Кнопки під картою
     c1, c2 = st.columns(2)
     if c1.button("Очистити карту", use_container_width=True):
-        st.session_state.data = pd.DataFrame(columns=["lat","lon","value","unit","time"])
+        st.session_state.data = pd.DataFrame(columns=["lat", "lon", "value", "unit", "time"])
         st.session_state.clicked_coords = None
+        st.session_state.map_center = [49.0, 31.0]
+        st.session_state.map_zoom = 6
         st.rerun()
 
     if not st.session_state.data.empty:
         st.subheader("Список нанесених точок вимірювання")
         st.dataframe(
-            st.session_state.data[['lat','lon','value','unit','time']].rename(columns={
-                'lat':'Широта', 'lon':'Довгота', 'value':'Значення', 'unit':'Одиниця', 'time':'Дата'
+            st.session_state.data[['lat', 'lon', 'value', 'unit', 'time']].rename(columns={
+                'lat': 'Широта', 'lon': 'Довгота', 'value': 'Значення', 'unit': 'Одиниця', 'time': 'Дата'
             }),
             use_container_width=True
         )
