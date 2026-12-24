@@ -133,18 +133,15 @@ col_map, col_gui = st.columns([3, 1])
 with col_gui:
     st.subheader("ПУЛЬТ УПРАВЛІННЯ")
 
+    # Координати кліку та кнопки
     if st.session_state.clicked_coords:
         c_lat = float(st.session_state.clicked_coords['lat'])
         c_lon = float(st.session_state.clicked_coords['lng'])
         st.write(f"Вибрано: {c_lat:.6f}, {c_lon:.6f}")
-        row1, row2 = st.columns(2)
-        if row1.button("Вставити координати у форму", use_container_width=True):
+        if st.button("Вставити координати у форму", use_container_width=True):
             st.session_state.manual_lat = round(c_lat, 6)
             st.session_state.manual_lon = round(c_lon, 6)
             st.session_state.coord_version += 1
-            st.rerun()
-        if row2.button("Виключити маркер на карті", use_container_width=True):
-            st.session_state.clicked_coords = None
             st.rerun()
 
     st.divider()
@@ -173,6 +170,8 @@ with col_gui:
         st.session_state.data = pd.concat([st.session_state.data, new_row], ignore_index=True)
         st.session_state.manual_lat = round(new_lat, 6)
         st.session_state.manual_lon = round(new_lon, 6)
+        st.session_state.clicked_coords = None
+        # Центруємо на виставленому знаку та зберігаємо поточний масштаб
         st.session_state.map_center = [new_lat, new_lon]
         st.session_state.map_zoom = max(int(st.session_state.map_zoom), 12)
         st.rerun()
@@ -237,6 +236,7 @@ with col_map:
         if state_changed:
             st.rerun()
 
+    # Кнопки під картою
     c1, c2 = st.columns(2)
     if c1.button("Очистити карту", use_container_width=True):
         st.session_state.data = pd.DataFrame(columns=["lat", "lon", "value", "unit", "time"])
@@ -267,4 +267,3 @@ with col_map:
             mime="text/csv",
             use_container_width=True,
         )
-
