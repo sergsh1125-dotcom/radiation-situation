@@ -267,7 +267,7 @@ with col_map:
             mime="text/csv",
             use_container_width=True,
         )
-```[cite: 11]
+
 
 ### Як швидко зберегти файл у терміналі (Linux)
 <Steps>
