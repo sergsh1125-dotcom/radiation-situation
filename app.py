@@ -13,6 +13,40 @@ st.markdown("""
 <style>
 #MainMenu, footer, header {visibility: hidden;}
 .stButton button {font-weight: bold;}
+
+@media print {
+    #MainMenu, footer, header,
+    [data-testid="stSidebar"],
+    [data-testid="stSidebarNav"],
+    [data-testid="stFileUploader"],
+    .stButton, .stDownloadButton {
+        display: none !important;
+    }
+
+    [data-testid="stHorizontalBlock"] {
+        display: block !important;
+    }
+
+    [data-testid="stHorizontalBlock"] > div:nth-child(2) {
+        display: none !important;
+    }
+
+    [data-testid="stHorizontalBlock"] > div:nth-child(1) {
+        width: 100% !important;
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+
+    .main .block-container {
+        max-width: 100% !important;
+        padding: 0.25rem !important;
+    }
+
+    iframe {
+        width: 100% !important;
+        page-break-inside: avoid;
+    }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -99,7 +133,6 @@ col_map, col_gui = st.columns([3, 1])
 with col_gui:
     st.subheader("ПУЛЬТ УПРАВЛІННЯ")
 
-    # Координати кліку та кнопки
     if st.session_state.clicked_coords:
         c_lat = float(st.session_state.clicked_coords['lat'])
         c_lon = float(st.session_state.clicked_coords['lng'])
@@ -140,7 +173,6 @@ with col_gui:
         st.session_state.data = pd.concat([st.session_state.data, new_row], ignore_index=True)
         st.session_state.manual_lat = round(new_lat, 6)
         st.session_state.manual_lon = round(new_lon, 6)
-        # Центруємо на виставленому знаку та зберігаємо поточний масштаб
         st.session_state.map_center = [new_lat, new_lon]
         st.session_state.map_zoom = max(int(st.session_state.map_zoom), 12)
         st.rerun()
@@ -205,7 +237,6 @@ with col_map:
         if state_changed:
             st.rerun()
 
-    # Кнопки під картою
     c1, c2 = st.columns(2)
     if c1.button("Очистити карту", use_container_width=True):
         st.session_state.data = pd.DataFrame(columns=["lat", "lon", "value", "unit", "time"])
@@ -236,3 +267,25 @@ with col_map:
             mime="text/csv",
             use_container_width=True,
         )
+```[cite: 11]
+
+### Як швидко зберегти файл у терміналі (Linux)
+<Steps>
+  <Step subtitle="Термінал" title="Створіть файл у папці проєкту">
+    Відкрийте термінал у каталозі вашого застосунку та запустіть `cat << 'EOF' > radiation_map_app-v3.py`, вставте код вище і натисніть `Enter`, потім `Ctrl+D`.
+    *Verification:* Команда `ls -la radiation_map_app-v3.py` показує файл ненульового розміру.
+  </Step>
+  <Step subtitle="Python" title="Перевірте синтаксис перед запуском">
+    Виконайте `python3 -m py_compile radiation_map_app-v3.py`.
+    *Verification:* Команда завершується без повідомлень про помилки.
+  </Step>
+  <Step subtitle="Streamlit" title="Запустіть карту">
+    Виконайте `streamlit run radiation_map_app-v3.py` та перевірте друк у PDF через вікно перегляду браузера.
+    *Verification:* У діалозі друку права панель управління не накладається на карту.
+  </Step>
+</Steps>
+
+<ElicitationsGroup message="Якщо потрібна інша форма передачі файлу або перевірка друку:">
+  <Elicitation label="Тільки diff-патч" query="Дай мені лише готовий diff або блок змін для radiation_map_app-v2.py"/>
+  <Elicitation label="Перевірити PDF у браузері" query="Права панель все одно вилазить при друку в Chrome або Firefox. Що змінити?"/>
+</ElicitationsGroup>
