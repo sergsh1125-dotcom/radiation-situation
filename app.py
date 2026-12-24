@@ -268,24 +268,3 @@ with col_map:
             use_container_width=True,
         )
 
-
-### Як швидко зберегти файл у терміналі (Linux)
-<Steps>
-  <Step subtitle="Термінал" title="Створіть файл у папці проєкту">
-    Відкрийте термінал у каталозі вашого застосунку та запустіть `cat << 'EOF' > radiation_map_app-v3.py`, вставте код вище і натисніть `Enter`, потім `Ctrl+D`.
-    *Verification:* Команда `ls -la radiation_map_app-v3.py` показує файл ненульового розміру.
-  </Step>
-  <Step subtitle="Python" title="Перевірте синтаксис перед запуском">
-    Виконайте `python3 -m py_compile radiation_map_app-v3.py`.
-    *Verification:* Команда завершується без повідомлень про помилки.
-  </Step>
-  <Step subtitle="Streamlit" title="Запустіть карту">
-    Виконайте `streamlit run radiation_map_app-v3.py` та перевірте друк у PDF через вікно перегляду браузера.
-    *Verification:* У діалозі друку права панель управління не накладається на карту.
-  </Step>
-</Steps>
-
-<ElicitationsGroup message="Якщо потрібна інша форма передачі файлу або перевірка друку:">
-  <Elicitation label="Тільки diff-патч" query="Дай мені лише готовий diff або блок змін для radiation_map_app-v2.py"/>
-  <Elicitation label="Перевірити PDF у браузері" query="Права панель все одно вилазить при друку в Chrome або Firefox. Що змінити?"/>
-</ElicitationsGroup>
